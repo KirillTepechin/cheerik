@@ -1,64 +1,69 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
-<head>
-    <script type="text/javascript" src="/js/app.js" ></script>
-    <script src="/webjars/jquery/jquery.min.js"></script>
-    <script src="/webjars/sockjs-client/sockjs.min.js"></script>
-    <script src="/webjars/stomp-websocket/stomp.min.js"></script>
-    <script>
-      window.onload = function() {
-        var elem = document.getElementById("onload");
-        var to = elem.getAttribute("data-parameter1");
-        var from = elem.getAttribute("data-parameter2");
-
-        document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight
-
-        con(to,from);
-      };
-</script>
-</head>
 <body>
-<div id="onload" layout:fragment="content" th:data-parameter1="${to}" th:data-parameter2="${from}">
-    <noscript><h2 style="color: #ff0000">Seems your browser doesn't support Javascript! Websocket relies on Javascript
-        being
-        enabled. Please enable
-        Javascript and reload this page!</h2></noscript>
-    <div class="row">
-        <div class="col-md-12">
-            <table id="conversation" class="table table-striped">
-                <thead th:switch="${from == to}">
-                <tr th:case="true">
-                    <th th:text="'Чат с самим собой'"></th>
-                </tr>
-                <tr th:case="false">
-                    <th th:text="'Чат с '+ ${to}"></th>
-                </tr>
-                </thead>
-                <tbody id="greetings">
-                <tr th:each="message : ${messages}">
-                    <td th:switch="${message.getUserFilename()!=null}">
-                        <img th:case="true" th:src="@{${'/img/' + message.getUserFilename()}}" width="50px" height="50px" style="object-fit: cover;">
-                        <img th:case="false" src="/img/default.jpg" width="50px" height="50px">
-                    </td>
-                    <td th:text="${message.from}" style="font-weight: bold"/>
-                    <td th:text="${message.text}" width="80%"/>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6">
-            <form class="form-inline">
-                <div class="form-group">
-                    <input type="text" id="name" class="form-control" placeholder="Напишите сообщение...">
+<div layout:fragment="content">
+    <div class="messenger">
+        <aside class="panel dialogs-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Сообщения</h2>
+                <a class="btn-soft btn-sm" th:href="@{/chats}">
+                    <i class="fa-solid fa-plus"></i> Новый чат
+                </a>
+            </div>
+            <div th:replace="~{fragments :: dialogList(${chats}, ${to})}"></div>
+        </aside>
+
+        <section class="panel chat-panel" id="chatRoot"
+                 th:data-topic="${topic}" th:data-to="${to}" th:data-from="${from}">
+            <div class="chat-header">
+                <div class="chat-peer">
+                    <div th:replace="~{fragments :: avatar(${toUser.filename}, 'avatar-sm')}"></div>
+                    <div>
+                        <div class="chat-header-name"
+                             th:text="${from.equalsIgnoreCase(to) ? 'Заметки для себя' : toUser.login}"></div>
+                        <div class="chat-header-sub"
+                             th:text="${from.equalsIgnoreCase(to) ? 'Личное пространство' : 'Диалог'}"></div>
+                    </div>
                 </div>
-                <button id="send" class="btn btn-default" type="submit">Отправить</button>
+                <span class="chat-status" id="chatStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Подключение…</span>
+                </span>
+            </div>
+
+            <div class="messages" id="greetings">
+                <div class="empty-state" id="emptyChat" th:if="${messages.isEmpty()}">
+                    <i class="fa-solid fa-comments"></i>
+                    <h3>Начните диалог</h3>
+                    <p th:text="${from.equalsIgnoreCase(to)
+                            ? 'Напишите заметку — она сохранится только у вас.'
+                            : 'Напишите первое сообщение пользователю ' + toUser.login + '.'}"></p>
+                </div>
+                <div th:each="message : ${messages}" class="message-row"
+                     th:classappend="${message.from == from} ? 'message-own' : ''">
+                    <div th:replace="~{fragments :: avatar(${message.userFilename}, 'avatar-xs')}"></div>
+                    <div class="message-content">
+                        <div class="message-bubble" th:text="${message.text}"></div>
+                        <div class="message-meta" th:text="${#dates.format(message.date, 'HH:mm')}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <form id="messageForm" class="chat-form">
+                <input type="text" id="messageText" class="input" maxlength="4000"
+                       placeholder="Напишите сообщение..." autocomplete="off">
+                <button id="send" class="btn-accent chat-send" type="submit" title="Отправить" disabled="disabled">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
             </form>
-        </div>
+        </section>
     </div>
 </div>
 </body>
+<th:block layout:fragment="scripts">
+    <script src="/js/app.js"></script>
+</th:block>
 </html>

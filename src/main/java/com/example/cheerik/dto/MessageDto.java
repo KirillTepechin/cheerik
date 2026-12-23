@@ -1,17 +1,20 @@
 package com.example.cheerik.dto;
 
 import com.example.cheerik.model.Message;
-import com.example.cheerik.model.User;
-import com.example.cheerik.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.util.Date;
+
 public class MessageDto {
     private Long id;
     private String from;
     private String to;
+
+    @NotBlank(message = "Сообщение не может быть пустым!")
+    @Size(max = 4000, message = "Сообщение не должно превышать 4000 символов")
     private String text;
+
     private Date date;
     private String userFilename;
 
@@ -67,7 +70,7 @@ public class MessageDto {
         this.date = date;
     }
 
-    public String getUserFilename(){
+    public String getUserFilename() {
         return userFilename;
     }
 

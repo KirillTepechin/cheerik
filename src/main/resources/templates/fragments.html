@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="avatar(filename, sizeClass)" class="avatar" th:classappend="${sizeClass}">
+    <img th:if="${filename != null}" th:src="@{'/img/' + ${filename}}" alt="Аватар">
+    <img th:unless="${filename != null}" th:src="@{/img/default.jpg}" alt="Аватар по умолчанию">
+</div>
+
+<article th:fragment="postCard(post, userLikes, userComments, owner)" class="post-card">
+    <div class="post-head">
+        <a class="post-author-link" th:href="@{/user/{login}(login=${post.user.login})}">
+            <div th:replace="~{fragments :: avatar(${post.user.filename}, 'avatar-sm')}"></div>
+        </a>
+        <div class="post-head-info">
+            <a class="post-author" th:href="@{/user/{login}(login=${post.user.login})}"
+               th:text="${post.user.login}"></a>
+            <span class="post-meta" th:text="${#dates.format(post.date, 'dd.MM.yyyy HH:mm')}"></span>
+        </div>
+        <div class="post-owner-actions" th:if="${owner}">
+            <a class="icon-soft-btn" th:href="@{/profile/edit-post/{id}(id=${post.id})}" title="Редактировать пост">
+                <i class="fa-solid fa-pencil"></i>
+            </a>
+            <button type="button" class="icon-soft-btn danger" title="Удалить пост"
+                    th:attr="onclick=|confirm('Удалить пост?') && document.getElementById('remove-post-${post.id}').click()|">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+            <form th:action="@{/profile/delete-post/{id}(id=${post.id})}" method="post" class="d-none">
+                <button th:id="|remove-post-${post.id}|" type="submit">Удалить</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="post-text" th:text="${post.text}"></p>
+
+    <div class="post-actions">
+        <button type="button" class="like-btn"
+                th:classappend="${userLikes.contains(post.id)} ? 'liked' : ''"
+                th:onclick="|like(${post.id})|" title="Нравится">
+            <i class="fa-solid fa-heart"></i>
+            <span th:id="|post-${post.id}|" th:text="${#lists.size(post.likes)}">0</span>
+        </button>
+        <span class="post-comments-count" th:if="${!#lists.isEmpty(post.comments)}">
+            <i class="fa-solid fa-comment"></i>
+            <span th:text="${#lists.size(post.comments)}"></span>
+        </span>
+    </div>
+
+    <div class="comments-section">
+        <div class="comment" th:each="comment : ${post.comments}">
+            <div th:replace="~{fragments :: avatar(${comment.userFilename}, 'avatar-xs')}"></div>
+            <div class="comment-body">
+                <div class="comment-bubble">
+                    <div class="comment-head">
+                        <span class="comment-author" th:text="${comment.userLogin}"></span>
+                        <span class="comment-date"
+                              th:text="${#dates.format(comment.date, 'dd.MM, HH:mm')}"></span>
+                    </div>
+                    <p class="comment-text" th:text="${comment.text}"></p>
+                </div>
+                <div class="comment-actions" th:if="${userComments.contains(comment.id)}">
+                    <a class="link-btn" th:href="@{/comment/edit-comment/{id}(id=${comment.id})}">Редактировать</a>
+                    <button type="button" class="link-btn danger"
+                            th:attr="onclick=|confirm('Удалить комментарий?') && document.getElementById('remove-comment-${comment.id}').click()|">
+                        Удалить
+                    </button>
+                    <form th:action="@{/comment/delete-comment/{id}(id=${comment.id})}" method="post" class="d-none">
+                        <button th:id="|remove-comment-${comment.id}|" type="submit">Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <form class="comment-form" th:action="@{/comment/add-comment/{id}(id=${post.id})}" method="post">
+            <input type="text" class="input" name="text" required="true" maxlength="2000"
+                   placeholder="Написать комментарий..." autocomplete="off">
+            <button type="submit" class="btn-accent btn-icon" title="Отправить комментарий">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</article>
+
+<div th:fragment="dialogList(chats, activeLogin)" class="dialog-list">
+    <div th:if="${chats.isEmpty()}" class="empty-state compact">
+        <i class="fa-solid fa-comments"></i>
+        <h3>Пока нет диалогов</h3>
+        <p>Найдите собеседника и чирикните ему первым.</p>
+    </div>
+    <a th:each="chat : ${chats}" class="dialog-item"
+       th:classappend="${activeLogin != null and activeLogin != '' and activeLogin.equals(chat.key.login)} ? 'active' : ''"
+       th:href="@{/chat/{login}(login=${chat.key.login})}">
+        <div th:replace="~{fragments :: avatar(${chat.key.filename}, 'avatar-sm')}"></div>
+        <div class="dialog-body">
+            <div class="dialog-top">
+                <span class="dialog-name" th:text="${chat.key.login}"></span>
+            </div>
+            <div class="dialog-preview" th:text="|${chat.value.from}: ${chat.value.text}|"></div>
+        </div>
+    </a>
+</div>
+
+</body>
+</html>

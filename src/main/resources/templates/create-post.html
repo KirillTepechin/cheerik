@@ -1,26 +1,34 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
-<head>
-</head>
 <body>
 <div layout:fragment="content">
-    <div th:text="${errors}" class="margin-bottom alert-danger"></div>
-    <form action="#" th:object="${postDto}" method="post">
-        <div class="mb-3">
-            <p>Текст<Br>
-                <textarea type="text" class="form-control" id="text" th:field="${postDto.text}" required="true" name="comment" cols="40" rows="3"></textarea></p>
+    <div class="page-narrow">
+        <div class="page-header">
+            <div>
+                <h1>Новый пост</h1>
+                <p class="subtitle">Расскажите, что у вас происходит</p>
+            </div>
         </div>
-        <div class="mb-3">
-            <button type="submit" class="btn btn-primary button-fixed">
-                <span>Создать</span>
-            </button>
-            <a class="btn btn-secondary button-fixed" th:href="@{/profile}">
-                Назад
-            </a>
+        <div class="card form-card">
+            <div th:if="${errors}" class="alert alert-danger" style="white-space: pre-line" th:text="${errors}"></div>
+            <form th:action="@{/profile/create-post}" th:object="${postDto}" method="post">
+                <div class="field">
+                    <label class="label" for="text">Текст поста</label>
+                    <textarea class="textarea" id="text" th:field="*{text}" required="true"
+                              maxlength="2000" rows="6" placeholder="Что нового?"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-accent">
+                        <i class="fa-solid fa-paper-plane"></i> Опубликовать
+                    </button>
+                    <a class="btn-soft" th:href="@{/profile}">Отмена</a>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
 </div>
 </body>
 </html>

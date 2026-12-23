@@ -1,8 +1,13 @@
 package com.example.cheerik.repository;
 
 import com.example.cheerik.model.Comment;
-import com.example.cheerik.model.Like;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface CommentRepository extends JpaRepository<Comment,Long> {
+import java.util.List;
+
+public interface CommentRepository extends JpaRepository<Comment, Long> {
+    @Query("select c.id from Comment c where c.user.id = :userId")
+    List<Long> findCommentedIds(@Param("userId") Long userId);
 }

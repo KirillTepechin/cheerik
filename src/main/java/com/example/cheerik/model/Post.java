@@ -1,31 +1,42 @@
 package com.example.cheerik.model;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 @Entity
 public class Post {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @NotBlank(message = "Текст не может быть пустым!")
+    @Size(max = 2000, message = "Текст не должен превышать 2000 символов")
+    @Column(nullable = false, length = 2000)
     private String text;
+
     private Date date;
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
-    @OneToMany
-    @JoinColumn(name = "post_id")
-    private List<Like> likes;
-    @OneToMany
-    @JoinColumn(name = "post_id")
-    private List<Comment> comments;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<Like> likes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<Comment> comments = new ArrayList<>();
+
     @Version
     private Integer version;
 
-    public Post(@NotBlank(message = "Текст не может быть пустым!") String text, Date date, User user) {
+    public Post(String text, Date date, User user) {
         this.text = text;
         this.date = date;
         this.user = user;

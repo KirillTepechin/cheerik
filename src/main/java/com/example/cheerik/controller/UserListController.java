@@ -1,36 +1,28 @@
 package com.example.cheerik.controller;
 
-import com.example.cheerik.dto.CommentDto;
 import com.example.cheerik.dto.UserDto;
-import com.example.cheerik.model.Comment;
-import com.example.cheerik.model.User;
-import com.example.cheerik.service.CommentService;
 import com.example.cheerik.service.UserService;
+import com.example.cheerik.util.PageUtils;
+import com.example.cheerik.util.RedirectUtils;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.annotation.Secured;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.util.UriComponents;
-import org.springframework.web.util.UriComponentsBuilder;
-
-
-import javax.validation.Valid;
-import java.util.List;
-import java.util.stream.IntStream;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequestMapping("/users")
 public class UserListController {
     private final UserService userService;
-    private final CommentService commentService;
-    public UserListController(UserService userService, CommentService commentService) {
+
+    public UserListController(UserService userService) {
         this.userService = userService;
-        this.commentService = commentService;
     }
 
     @GetMapping
@@ -38,56 +30,36 @@ public class UserListController {
                            @RequestParam(defaultValue = "5") int size,
                            @AuthenticationPrincipal UserDetails userDetails,
                            Model model) {
-        final Page<UserDto> users = userService.findAllPages(page, size)
-                .map(UserDto::new);
+        int safePage = PageUtils.page(page);
+        int safeSize = PageUtils.size(size);
+        final Page<UserDto> users = userService.findAllPages(safePage, safeSize);
+
+        var currentUser = userService.getByLogin(userDetails.getUsername());
         model.addAttribute("users", users);
-        final int totalPages = users.getTotalPages();
-        final List<Integer> pageNumbers = IntStream.rangeClosed(1, totalPages)
-                .boxed()
-                .toList();
-
-        var currentUser = userService.findByLogin(userDetails.getUsername());
-        var userSubscriptions= currentUser.getSubscriptions().stream().map(User::getId).toList();
-
-        model.addAttribute("userSubscriptions", userSubscriptions);
-        model.addAttribute("currentUser", currentUser);
-        model.addAttribute("pages", pageNumbers);
-        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("currentUserDto", new UserDto(currentUser));
+        model.addAttribute("userSubscriptions", userService.getSubscriptionIds(currentUser.getId()));
+        model.addAttribute("pages", PageUtils.pageNumbers(users.getTotalPages()));
+        model.addAttribute("totalPages", users.getTotalPages());
         return "users";
     }
 
-    @GetMapping("/subscribe/{login}")
-    public String subscribe(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @PathVariable String login,
-            RedirectAttributes redirectAttributes,
-            @RequestHeader(required = false) String referer
-    ) {
-        var user = userService.findByLogin(login);
-        var currentUser = userService.findByLogin(userDetails.getUsername());
-        userService.subscribe(currentUser, user);
-
-        UriComponents components = UriComponentsBuilder.fromHttpUrl(referer).build();
-        components.getQueryParams().forEach(redirectAttributes::addAttribute);
-
-        return "redirect:" + components.getPath();
+    @PostMapping("/subscribe/{login}")
+    public String subscribe(@AuthenticationPrincipal UserDetails userDetails,
+                            @PathVariable String login,
+                            @RequestHeader(value = "Referer", required = false) String referer) {
+        var currentUser = userService.getByLogin(userDetails.getUsername());
+        var target = userService.getByLogin(login);
+        userService.subscribe(currentUser.getId(), target.getId());
+        return RedirectUtils.back(referer, "/users");
     }
 
-    @GetMapping("/unsubscribe/{login}")
-    public String unsubscribe(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @PathVariable String login,
-            RedirectAttributes redirectAttributes,
-            @RequestHeader(required = false) String referer
-    ) {
-        var user = userService.findByLogin(login);
-        var currentUser = userService.findByLogin(userDetails.getUsername());
-        userService.unsubscribe(currentUser, user);
-
-        UriComponents components = UriComponentsBuilder.fromHttpUrl(referer).build();
-        components.getQueryParams().forEach(redirectAttributes::addAttribute);
-
-        return "redirect:" + components.getPath();
+    @PostMapping("/unsubscribe/{login}")
+    public String unsubscribe(@AuthenticationPrincipal UserDetails userDetails,
+                              @PathVariable String login,
+                              @RequestHeader(value = "Referer", required = false) String referer) {
+        var currentUser = userService.getByLogin(userDetails.getUsername());
+        var target = userService.getByLogin(login);
+        userService.unsubscribe(currentUser.getId(), target.getId());
+        return RedirectUtils.back(referer, "/users");
     }
-
 }

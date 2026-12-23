@@ -1,13 +1,22 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
 <body>
-<div class="container" layout:fragment="content">
-    <div class="alert alert-danger">
-        <span th:text="${error}"></span>
+<div layout:fragment="content">
+    <div class="error-wrap">
+        <div class="card error-card">
+            <div class="error-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h1>Что-то пошло не так</h1>
+            <p th:text="${message != null ? message : error}"></p>
+            <a class="btn-accent" th:href="@{/}">
+                <i class="fa-solid fa-house"></i> На главную
+            </a>
+        </div>
     </div>
-    <a href="/">На главную</a>
 </div>
 </body>
 </html>

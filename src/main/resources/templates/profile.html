@@ -1,111 +1,70 @@
 <!DOCTYPE html>
 <html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
-<head>
-</head>
 <body>
 <div layout:fragment="content">
-    <div th:text="${errors}" class="margin-bottom alert-danger"></div>
-    <h2 th:text="'Пользователь: ' + ${userDto.login}"></h2>
-    <div th:switch="${userDto.filename!=null}">
-        <img th:case="true" th:src="@{${'/img/' + userDto.filename}}" width="300px" height="300px" style="object-fit: cover;">
-        <img th:case="false" src="/img/default.jpg" width="300px" height="300px">
-    </div>
-    <h3>
-        <a th:href="@{profile/subscriptions}" th:text="'Подписки: ' + ${userDto.subscriptions.size} "></a>
-        <a th:href="@{profile/subscribers}" th:text="'Подписчики: ' + ${userDto.subscribers.size}  "></a>
-    </h3>
-    <br>
-    <a class="btn btn-primary button-fixed" th:href="@{profile/edit-profile}">
-        Изменить данные профиля
-    </a>
-    <a class="btn btn-primary button-fixed" th:href="@{profile/create-post}">
-        Написать новый пост
-    </a>
-    <br>
-    <h5>Посты:</h5>
-    <table style="width: 100%">
-        <tr th:each="post : ${posts}">
+    <div class="page-narrow">
+        <div th:if="${errors}" class="alert alert-danger" style="white-space: pre-line" th:text="${errors}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-            <div class="card custom-card text-center mr-2 mt-2 ml-2 mb-2"
-                 style="width: 100%; display: block;">
-                <div class="card-body">
-                    Автор:<h5 class="card-title" th:text="${post.user.login}"></h5>
-                    Дата:<p class="card-text" th:text="${post.date}"></p>
-                    Текст:<p class="card-text" th:text="${post.text}"></p>
-                    <a th:onclick="'javascript:like(\''+ ${post.id} +'\');'"
-                       type="submit">
-                        <div th:switch="${userLikes.contains(post.id)}">
-                            <i th:id="post- + ${post.id}" th:case="true" th:text="' '+ ${post.likes.size}" class="fa-solid fa-thumbs-up"
-                               style="color: red"></i>
-                            <i th:id="post- + ${post.id}" th:case="false" th:text="' '+ ${post.likes.size}" class="fa-solid fa-thumbs-up"
-                               style="color: grey"></i>
-                        </div>
-                    </a>
-                    <div class="btn-group" role="group" aria-label="Basic example">
-                        <a class="btn btn-warning button-fixed button-sm"
-                           th:href="@{/profile/edit-post/{id}(id=${post.id})}">
-                            <i class="fa fa-pencil" aria-hidden="true"></i> Изменить
+        <section class="profile-hero">
+            <div class="profile-cover"></div>
+            <div class="profile-hero-body">
+                <div class="profile-top">
+                    <div th:replace="~{fragments :: avatar(${userDto.filename}, 'avatar-xl')}"></div>
+                    <div class="profile-actions">
+                        <a class="btn-soft" th:href="@{/profile/edit-profile}">
+                            <i class="fa-solid fa-pen-to-square"></i> Редактировать
                         </a>
-                        <button type="button" class="btn btn-danger button-fixed button-sm"
-                                th:attr="onclick=|confirm('Удалить пост?') && document.getElementById('remove-${post.id}').click()|">
-                            <i class="fa fa-trash" aria-hidden="true"></i> Удалить
-                        </button>
+                        <a class="btn-accent" th:href="@{/profile/create-post}">
+                            <i class="fa-solid fa-plus"></i> Новый пост
+                        </a>
                     </div>
-                    <form th:action="@{/profile/delete-post/{id}(id=${post.id})}" method="post">
-                        <button th:id="'remove-' + ${post.id}" type="submit" style="display: none">
-                            Удалить
-                        </button>
-                    </form>
+                </div>
+                <div class="profile-info">
+                    <h1 class="profile-name" th:text="${userDto.login}"></h1>
+                    <div class="profile-handle" th:text="'@' + ${userDto.login}"></div>
+                    <div class="profile-stats">
+                        <a class="profile-stat" th:href="@{/profile/subscriptions}">
+                            <strong th:text="${subscriptionsCount}">0</strong>
+                            <span>Подписки</span>
+                        </a>
+                        <a class="profile-stat" th:href="@{/profile/subscribers}">
+                            <strong th:text="${subscribersCount}">0</strong>
+                            <span>Подписчики</span>
+                        </a>
+                    </div>
                 </div>
             </div>
-                <table style="width: 50%">
-                    <i class="fa fa-comment" aria-hidden="true">Комментарии</i>
-                    <tr th:each="comment : ${post?.comments}">
-                        <div class="card" style="width: 70%; display: block">
-                            <div class="card-body">
-                                <h5 class="card-title" th:text="${comment.user.username}+ ' дата: ' +${comment.date}"></h5>
-                                <p class="card-text" th:text="${comment.text}"></p>
-                                <div th:if="${userComments.contains(comment.id)}">
-                                    <div class="btn-group" role="group" aria-label="Basic example">
-                                        <a class="btn btn-warning button-fixed button-sm"
-                                           th:href="@{/comment/edit-comment/{id}(id=${comment.id})}">
-                                            <i class="fa fa-pencil" aria-hidden="true"></i> Изменить
-                                        </a>
-                                        <button type="button" class="btn btn-danger button-fixed button-sm"
-                                                th:attr="onclick=|confirm('Удалить пост?') && document.getElementById('remove-${comment.id}').click()|">
-                                            <i class="fa fa-trash" aria-hidden="true"></i> Удалить
-                                        </button>
-                                    </div>
-                                    <form th:action="@{/comment/delete-comment/{id}(id=${comment.id})}" method="post">
-                                        <button th:id="'remove-' + ${comment.id}" type="submit" style="display: none">
-                                            Удалить
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </tr>
-                </table>
+        </section>
 
-                <p>Добавить комментарий</p>
-                <form th:action="@{/comment/add-comment/{id}(id=${post.id})}" th:object="${commentDto}" method="post" style="width: 50%">
-                    <textarea type="text" class="form-control" id="text" th:field="${commentDto.text}" required="true" cols="40" rows="3"></textarea>
-                    <button class="btn btn-primary button-fixed" type="submit">
-                        Добавить
-                    </button>
-                </form>
-                <br>
-        </tr>
-    </table>
-    <div th:if="${totalPages > 0}" class="pagination">
-        <span style="float: left; padding: 5px 5px;">Страницы:</span>
-        <a th:each="page : ${pages}"
-           th:href="@{/profile(page=${page}, size=${posts.size})}"
-           th:text="${page}"
-           th:class="${page == posts.number + 1} ? active">
-        </a>
+        <div class="section-head">
+            <h2>Мои посты</h2>
+            <span class="section-count" th:if="${posts.totalElements > 0}" th:text="${posts.totalElements}"></span>
+        </div>
+
+        <div th:if="${posts.totalElements == 0}" class="card empty-state">
+            <i class="fa-solid fa-pen-to-square"></i>
+            <h3>У вас пока нет постов</h3>
+            <p>Поделитесь первой мыслью — это займёт меньше минуты.</p>
+            <a class="btn-accent" th:href="@{/profile/create-post}">
+                <i class="fa-solid fa-plus"></i> Создать пост
+            </a>
+        </div>
+
+        <th:block th:each="post : ${posts}">
+            <div th:replace="~{fragments :: postCard(${post}, ${userLikes}, ${userComments}, true)}"></div>
+        </th:block>
+
+        <div th:if="${totalPages > 0}" class="pagination">
+            <span class="pagination-label">Страницы:</span>
+            <a th:each="page : ${pages}" class="page-link"
+               th:href="@{/profile(page=${page}, size=${posts.size})}"
+               th:text="${page}"
+               th:classappend="${page == posts.number + 1} ? 'active' : ''"></a>
+        </div>
     </div>
 </div>
 </body>

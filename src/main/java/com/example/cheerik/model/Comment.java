@@ -1,30 +1,39 @@
 package com.example.cheerik.model;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.util.Date;
 
 @Entity
 public class Comment {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne
-    @JoinColumn(name = "user_id")
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
-    @ManyToOne
-    @JoinColumn(name = "post_id")
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "post_id", nullable = false)
     private Post post;
+
     @NotBlank(message = "Текст не может быть пустым!")
+    @Size(max = 2000, message = "Комментарий не должен превышать 2000 символов")
+    @Column(nullable = false, length = 2000)
     private String text;
+
     private Date date;
+
     @Version
     private Integer version;
 
     public Comment() {
     }
 
-    public Comment(User user, Post post, @NotBlank(message = "Текст не может быть пустым!") String text, Date date) {
+    public Comment(User user, Post post, String text, Date date) {
         this.user = user;
         this.post = post;
         this.text = text;

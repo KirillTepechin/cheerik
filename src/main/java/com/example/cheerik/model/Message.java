@@ -1,26 +1,37 @@
 package com.example.cheerik.model;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.util.Date;
 
 @Entity
 public class Message {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne
-    @JoinColumn(name = "from_id")
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "from_id", nullable = false)
     private User from;
-    @ManyToOne
-    @JoinColumn(name = "to_id")
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "to_id", nullable = false)
     private User to;
 
+    @NotBlank(message = "Сообщение не может быть пустым!")
+    @Size(max = 4000, message = "Сообщение не должно превышать 4000 символов")
+    @Column(nullable = false, length = 4000)
     private String text;
+
     private Date date;
 
     @PrePersist
     void date() {
-        this.date = new Date();
+        if (this.date == null) {
+            this.date = new Date();
+        }
     }
 
     public Message(User from, User to, String text) {

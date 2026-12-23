@@ -1,10 +1,11 @@
 package com.example.cheerik.util.validation;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.springframework.stereotype.Component;
 
-import javax.validation.ConstraintViolation;
-import javax.validation.Validation;
-import javax.validation.Validator;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -13,7 +14,9 @@ public class ValidatorUtil {
     private final Validator validator;
 
     public ValidatorUtil() {
-        this.validator = Validation.buildDefaultValidatorFactory().getValidator();
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            this.validator = factory.getValidator();
+        }
     }
 
     public <T> void validate(T object) {

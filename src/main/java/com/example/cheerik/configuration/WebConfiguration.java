@@ -2,33 +2,32 @@ package com.example.cheerik.configuration;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.nio.file.Path;
+
 @Configuration
 public class WebConfiguration implements WebMvcConfigurer {
-    @Value("${upload.path}")
-    private String uploadPath;
+    private final Path uploadDir;
+
+    public WebConfiguration(@Value("${app.upload-dir:./img}") String uploadDir) {
+        this.uploadDir = Path.of(uploadDir).toAbsolutePath().normalize();
+    }
+
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        WebMvcConfigurer.super.addViewControllers(registry);
-        registry.addViewController("login");
+        registry.addViewController("/login").setViewName("login");
     }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        String location = uploadDir.toUri().toString();
+        if (!location.endsWith("/")) {
+            location += "/";
+        }
         registry.addResourceHandler("/img/**")
-                .addResourceLocations("file:///" + uploadPath + "/");
-        registry.addResourceHandler("/static/**").addResourceLocations("classpath:/static/");
-
+                .addResourceLocations(location, "classpath:/static/img/");
     }
-
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**").allowedMethods("*");
-    }
-
 }
-

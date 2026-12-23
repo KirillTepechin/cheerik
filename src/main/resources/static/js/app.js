@@ -1,64 +1,145 @@
-var stompClient = null;
+let stompClient = null;
+let chatTo = null;
+let chatFrom = null;
 
-var to = null;
-var from = null;
-var topicUrl = null;
+function setChatStatus(state, text) {
+    const statusEl = document.getElementById('chatStatus');
+    if (!statusEl) {
+        return;
+    }
+    statusEl.classList.remove('online', 'offline');
+    if (state) {
+        statusEl.classList.add(state);
+    }
+    const label = statusEl.querySelector('.status-text');
+    if (label) {
+        label.textContent = text;
+    }
+}
 
-function con(to, from) {
-    this.to=to;
-    this.from=from;
-    var arr=[to, from];
-    arr.sort();
-    topicUrl = arr[0]+'-'+arr[1];
-    var socket = new SockJS('/gs-guide-websocket');
+function setSendEnabled(enabled) {
+    const sendButton = document.getElementById('send');
+    if (sendButton) {
+        sendButton.disabled = !enabled;
+    }
+}
+
+function formatMessageTime(value) {
+    if (!value) {
+        return '';
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+    return date.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+}
+
+function appendMessage(message) {
+    const list = document.getElementById('greetings');
+    if (!list) {
+        return;
+    }
+    const emptyState = document.getElementById('emptyChat');
+    if (emptyState) {
+        emptyState.remove();
+    }
+
+    const row = document.createElement('div');
+    row.className = 'message-row' + (message.from === chatFrom ? ' message-own' : '');
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar avatar-xs';
+    const img = document.createElement('img');
+    img.src = message.userFilename
+        ? '/img/' + encodeURIComponent(message.userFilename)
+        : '/img/default.jpg';
+    img.alt = '';
+    avatar.appendChild(img);
+
+    const content = document.createElement('div');
+    content.className = 'message-content';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.textContent = message.text;
+    content.appendChild(bubble);
+
+    const time = formatMessageTime(message.date);
+    if (time) {
+        const meta = document.createElement('div');
+        meta.className = 'message-meta';
+        meta.textContent = time;
+        content.appendChild(meta);
+    }
+
+    row.append(avatar, content);
+    list.appendChild(row);
+
+    const input = document.getElementById('messageText');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    list.scrollTop = list.scrollHeight;
+}
+
+function connectChat(topic, to, from) {
+    chatTo = to;
+    chatFrom = from;
+    setChatStatus('', 'Подключение…');
+    setSendEnabled(false);
+
+    const socket = new SockJS('/gs-guide-websocket');
     stompClient = Stomp.over(socket);
-    stompClient.connect({}, function (frame) {
-        console.log('Connected: ' + frame);
-        stompClient.subscribe('/topic/'+ topicUrl, function (greeting) {
-            showGreeting(JSON.parse(greeting.body));
+    stompClient.connect({}, function () {
+        setChatStatus('online', 'В сети');
+        setSendEnabled(true);
+        stompClient.subscribe('/topic/' + topic, function (frame) {
+            appendMessage(JSON.parse(frame.body));
         });
+    }, function (error) {
+        console.error('Ошибка WebSocket', error);
+        setChatStatus('offline', 'Нет соединения');
+        setSendEnabled(false);
     });
-};
-
-function disconnect() {
-    if (stompClient !== null) {
-        stompClient.disconnect();
-    }
-    console.log("Disconnected");
 }
 
-function sendName() {
-    var url = document.location.pathname;
-    const message = {
-            from: from,
-            to: to,
-            text: $("#name").val(),
-            date: new Date(),
-     };
-    stompClient.send("/app" + url, {}, JSON.stringify(message));
-}
-
-function showGreeting(message) {
-    if(message.userFilename!=null){
-        $("#greetings").append("<tr><td><img width='50px' height='50px' style='object-fit: cover;'></td><td>" + message.from + "</td><td width = '80%'>" + message.text + "</td></tr>");
-        let img = document.querySelector("#greetings > tr:last-child > td:nth-child(1) > img");
-        img.src='/img/' + message.userFilename;
-    }
-    else{
-         $("#greetings").append("<tr><td><img id='img' src='/img/default.jpg' width='50px' height='50px' style='object-fit: cover;'></td><td>" + message.from + "</td><td width = '80%'>" + message.text + "</td></tr>");
-    }
-    document.getElementById('name').value = '';
-    document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight
-    if(message.from !== from){
-         let audio = new Audio('/static/audio/new_msg_received.mp3');
-         audio.play();
+function disconnectChat() {
+    if (stompClient) {
+        try {
+            stompClient.disconnect();
+        } catch (e) {
+            console.debug('WebSocket уже закрыт', e);
+        }
+        stompClient = null;
     }
 }
 
-$(function () {
-    $("form").on('submit', function (e) {
-        e.preventDefault();
-    });
-    $( "#disconnect" ).click(function() { disconnect(); });
-    $( "#send" ).click(function() { sendName(); });
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.getElementById('chatRoot');
+    if (!root) {
+        return;
+    }
+    const list = document.getElementById('greetings');
+    if (list) {
+        list.scrollTop = list.scrollHeight;
+    }
+    connectChat(root.dataset.topic, root.dataset.to, root.dataset.from);
+
+    const form = document.getElementById('messageForm');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const input = document.getElementById('messageText');
+            const text = input.value.trim();
+            if (!text || !stompClient || !stompClient.connected) {
+                return;
+            }
+            stompClient.send('/app/chat', {'content-type': 'application/json'},
+                JSON.stringify({to: chatTo, text: text}));
+        });
+    }
 });
+
+window.addEventListener('beforeunload', disconnectChat);

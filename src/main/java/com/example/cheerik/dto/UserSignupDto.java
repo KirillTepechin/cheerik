@@ -1,17 +1,19 @@
 package com.example.cheerik.dto;
 
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class UserSignupDto {
-    @NotBlank
-    @Size(min = 3, max = 64)
+    @NotBlank(message = "Логин не может быть пустым!")
+    @Size(min = 3, max = 64, message = "Логин должен быть от 3 до 64 символов")
     private String login;
-    @NotBlank
-    @Size(min = 6, max = 64)
+
+    @NotBlank(message = "Пароль не может быть пустым!")
+    @Size(min = 6, max = 64, message = "Пароль должен быть от 6 до 64 символов")
     private String password;
-    @NotBlank
-    @Size(min = 6, max = 64)
+
+    @NotBlank(message = "Подтверждение пароля не может быть пустым!")
+    @Size(min = 6, max = 64, message = "Пароль должен быть от 6 до 64 символов")
     private String passwordConfirm;
 
     public String getLogin() {
@@ -37,5 +39,4 @@ public class UserSignupDto {
     public void setPasswordConfirm(String passwordConfirm) {
         this.passwordConfirm = passwordConfirm;
     }
-
 }

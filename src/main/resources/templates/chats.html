@@ -1,48 +1,62 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
-<head>
-</head>
 <body>
 <div layout:fragment="content">
-    <h3>Чаты</h3>
-    <div class="row">
-        <div class="col-md-12">
-            <table id="conversation" class="table table-stripped">
-                <tbody th:each="chat : ${chats}" th:data-parameter="${chat.key.login}" style="cursor: pointer;">
-                <tr>
-                    <td th:text="'Чат с '+ ${chat.key.login}"></td>
-                    <td th:switch="${chat.key.filename!=null}">
-                        <img th:case="true" th:src="@{${'/img/' + chat.key.filename}}" width="50px" height="50px"
-                             style="object-fit: cover;">
-                        <img th:case="false" src="/img/default.jpg" width="50px" height="50px">
-                    </td>
-                    <td width="80%"></td>
-                </tr>
-                <tr>
-                    <td th:switch="${chat.value.getUserFilename()!=null}">
-                        <img th:case="true" th:src="@{${'/img/' + chat.value.getUserFilename()}}" width="50px"
-                             height="50px" style="object-fit: cover;">
-                        <img th:case="false" src="/img/default.jpg" width="50px" height="50px">
-                    </td>
-                    <td th:text="${chat.value.from}" style="font-weight: bold"/>
-                    <td th:text="${chat.value.text}" width="80%"/>
-                <tr>
-                </tbody>
-            </table>
+    <div class="page-wide">
+        <div class="page-header">
+            <div>
+                <h1>Сообщения</h1>
+                <p class="subtitle">Диалоги и поиск собеседников — напишите кому-нибудь первым</p>
+            </div>
+        </div>
+
+        <div class="chats-columns">
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Диалоги</h2>
+                    <span class="section-count" th:if="${!chats.isEmpty()}" th:text="${chats.size()}"></span>
+                </div>
+                <div th:replace="~{fragments :: dialogList(${chats}, '')}"></div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Начать новый чат</h2>
+                </div>
+                <form class="search-form" th:action="@{/chats}" method="get">
+                    <input type="text" name="q" class="input" th:value="${q}"
+                           placeholder="Поиск по логину..." autocomplete="off" maxlength="64">
+                    <button type="submit" class="btn-soft btn-icon" title="Найти">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+                <div class="contact-list">
+                    <a class="contact-card" th:each="contact : ${contacts}"
+                       th:href="@{/chat/{login}(login=${contact.login})}">
+                        <div th:replace="~{fragments :: avatar(${contact.filename}, 'avatar-sm')}"></div>
+                        <div class="person-main">
+                            <div class="person-text">
+                                <div class="person-name" th:text="${contact.login}"></div>
+                                <div class="person-sub">Написать сообщение</div>
+                            </div>
+                        </div>
+                        <span class="btn-accent btn-sm">
+                            <i class="fa-solid fa-paper-plane"></i> <span>Написать</span>
+                        </span>
+                    </a>
+                    <div th:if="${contacts.isEmpty()}" class="empty-state compact">
+                        <i class="fa-solid fa-user-group"></i>
+                        <h3>Никого не нашли</h3>
+                        <p>Попробуйте изменить запрос или посмотрите всех пользователей.</p>
+                        <a class="btn-soft btn-sm" th:href="@{/users}">Все пользователи</a>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 </div>
 </body>
-<th:block layout:fragment="scripts">
-    <script>
-        $('tbody').on('click', function(e) {
-             var elem =e.currentTarget;
-             var to = elem.getAttribute("data-parameter");
-             document.location.href = "chat/"+to;
-});
-    </script>
-</th:block>
-
 </html>

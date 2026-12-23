@@ -1,28 +1,47 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
-<head>
-</head>
 <body>
 <div layout:fragment="content">
-    <div th:text="${errors}" class="margin-bottom alert-danger"></div>
-    <h5 th:text="${userDto.login}"></h5>
-    <form th:object="${userDto}" method="post" enctype="multipart/form-data">
-        <div class="mb-3">
-            <label for="password" class="form-label">Новый пароль</label>
-            <input type="password" class="form-control" id="password" th:field="${userDto.password}">
+    <div class="page-narrow">
+        <div class="page-header">
+            <div>
+                <h1>Настройки профиля</h1>
+                <p class="subtitle">Смените пароль или обновите аватар</p>
+            </div>
         </div>
-        <div class="mb-3">
-            <label class="form-label">Аватар</label>
-            <input type="file" class="form-control" name="file">
+        <div class="card form-card">
+            <div th:if="${errors}" class="alert alert-danger" style="white-space: pre-line" th:text="${errors}"></div>
+            <div class="edit-profile-preview">
+                <div th:replace="~{fragments :: avatar(${userDto.filename}, 'avatar-lg')}"></div>
+                <div>
+                    <div class="profile-name" style="font-size: 19px;" th:text="${userDto.login}"></div>
+                    <div class="profile-handle">Аватар и пароль</div>
+                </div>
+            </div>
+            <form th:action="@{/profile/edit-profile}" method="post" enctype="multipart/form-data">
+                <div class="field">
+                    <label class="label" for="password">Новый пароль</label>
+                    <input type="password" class="input" id="password" name="password"
+                           minlength="6" maxlength="64" autocomplete="new-password"
+                           placeholder="Оставьте пустым, если не хотите менять пароль">
+                </div>
+                <div class="field">
+                    <label class="label" for="file">Аватар</label>
+                    <input type="file" class="input" id="file" name="file" accept="image/*">
+                    <span class="hint">JPG, PNG, GIF или WebP, не больше 2 МБ</span>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-accent">
+                        <i class="fa-solid fa-check"></i> Сохранить
+                    </button>
+                    <a class="btn-soft" th:href="@{/profile}">Отмена</a>
+                </div>
+            </form>
         </div>
-        <div class="mb-3">
-            <button type="submit" class="btn btn-primary">
-                <span >Обновить</span>
-            </button>
-        </div>
-    </form>
+    </div>
 </div>
 </body>
 </html>

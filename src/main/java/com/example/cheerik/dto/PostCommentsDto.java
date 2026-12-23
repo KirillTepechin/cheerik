@@ -1,26 +1,27 @@
 package com.example.cheerik.dto;
 
 import com.example.cheerik.model.Comment;
-import com.example.cheerik.model.User;
 
-import javax.validation.constraints.NotBlank;
 import java.util.Date;
 
 public class PostCommentsDto {
     private Long id;
-    @NotBlank(message = "Текст не может быть пустым!")
     private String text;
     private Date date;
-    private User user;
-    public PostCommentsDto() {
+    private String userLogin;
+    private String userFilename;
 
+    public PostCommentsDto() {
     }
 
     public PostCommentsDto(Comment comment) {
         this.id = comment.getId();
         this.text = comment.getText();
         this.date = comment.getDate();
-        this.user = comment.getUser();
+        if (comment.getUser() != null) {
+            this.userLogin = comment.getUser().getUsername();
+            this.userFilename = comment.getUser().getFilename();
+        }
     }
 
     public Long getId() {
@@ -47,11 +48,19 @@ public class PostCommentsDto {
         this.date = date;
     }
 
-    public User getUser() {
-        return user;
+    public String getUserLogin() {
+        return userLogin;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setUserLogin(String userLogin) {
+        this.userLogin = userLogin;
+    }
+
+    public String getUserFilename() {
+        return userFilename;
+    }
+
+    public void setUserFilename(String userFilename) {
+        this.userFilename = userFilename;
     }
 }

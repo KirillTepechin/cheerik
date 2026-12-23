@@ -1,51 +1,60 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
 <body>
-<div class="container" layout:fragment="content">
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-            <tr>
-                <th scope="col">#</th>
-                <th scope="col">ID</th>
-                <th scope="col">Логин</th>
-                <th scope="col"></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="user, iterator: ${users}">
-                <th scope="row" th:text="${iterator.index} + 1"></th>
-                <td th:text="${user.id}"></td>
-                <td style="width: 60%">
-                    <div>
-                        <a th:text="${user.login}" th:href="@{/user/{login}(login=${user.login})}"></a>
+<div layout:fragment="content">
+    <div class="page-medium">
+        <div class="page-header">
+            <div>
+                <h1>Люди</h1>
+                <p class="subtitle">Найдите интересных авторов, подпишитесь и напишите первым</p>
+            </div>
+            <a class="btn-soft btn-sm" th:href="@{/profile}">
+                <i class="fa-solid fa-user"></i> Мой профиль
+            </a>
+        </div>
+
+        <div class="people-list">
+            <div class="person-card" th:each="user : ${users}">
+                <a class="person-main" th:href="@{/user/{login}(login=${user.login})}">
+                    <div th:replace="~{fragments :: avatar(${user.filename}, 'avatar-md')}"></div>
+                    <div class="person-text">
+                        <div class="person-name" th:text="${user.login}"></div>
+                        <div class="person-sub" th:text="'ID ' + ${user.id}"></div>
                     </div>
-                </td>
-                <td style="width: 10%">
-                    <div  class="btn-group" role="group" aria-label="Basic example">
-                        <a th:if="${!userSubscriptions.contains(user.id) && currentUser.id!=user.id}" class="btn btn-success button-fixed"
-                           th:href="@{/users/subscribe/{login}(login=${user.login})}">
-                           Подписаться
+                </a>
+                <div class="person-actions">
+                    <span class="badge-self" th:if="${user.id == currentUserDto.id}">Это вы</span>
+                    <th:block th:if="${user.id != currentUserDto.id}">
+                        <a class="btn-soft btn-sm" th:href="@{/chat/{login}(login=${user.login})}">
+                            <i class="fa-solid fa-paper-plane"></i> Написать
                         </a>
-                        <a th:if="${userSubscriptions.contains(user.id)}" class="btn btn-danger button-fixed"
-                           th:href="@{/users/unsubscribe/{login}(login=${user.login})}">
-                            Отписаться
-                        </a>
-                    </div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-    <div th:if="${totalPages > 0}" class="pagination">
-        <span style="float: left; padding: 5px 5px;">Страницы:</span>
-        <a th:each="page : ${pages}"
-           th:href="@{/users(page=${page}, size=${users.size})}"
-           th:text="${page}"
-           th:class="${page == users.number + 1} ? active">
-        </a>
+                        <form th:if="${!userSubscriptions.contains(user.id)}"
+                              th:action="@{/users/subscribe/{login}(login=${user.login})}" method="post">
+                            <button type="submit" class="btn-accent btn-sm">
+                                <i class="fa-solid fa-user-plus"></i> Подписаться
+                            </button>
+                        </form>
+                        <form th:if="${userSubscriptions.contains(user.id)}"
+                              th:action="@{/users/unsubscribe/{login}(login=${user.login})}" method="post">
+                            <button type="submit" class="btn-danger-soft btn-sm">
+                                <i class="fa-solid fa-user-minus"></i> Отписаться
+                            </button>
+                        </form>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${totalPages > 0}" class="pagination">
+            <span class="pagination-label">Страницы:</span>
+            <a th:each="page : ${pages}" class="page-link"
+               th:href="@{/users(page=${page}, size=${users.size})}"
+               th:text="${page}"
+               th:classappend="${page == users.number + 1} ? 'active' : ''"></a>
+        </div>
     </div>
 </div>
 </body>

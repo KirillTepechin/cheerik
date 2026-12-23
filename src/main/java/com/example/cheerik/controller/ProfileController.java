@@ -1,197 +1,189 @@
 package com.example.cheerik.controller;
 
 import com.example.cheerik.dto.CommentDto;
-import com.example.cheerik.dto.LikeDto;
 import com.example.cheerik.dto.PostDto;
 import com.example.cheerik.dto.UserDto;
-import com.example.cheerik.model.Comment;
-import com.example.cheerik.model.User;
 import com.example.cheerik.service.CommentService;
 import com.example.cheerik.service.LikeService;
 import com.example.cheerik.service.PostService;
 import com.example.cheerik.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.data.domain.*;
-import org.springframework.security.access.AccessDeniedException;
+import com.example.cheerik.util.PageUtils;
+import com.example.cheerik.util.RedirectUtils;
+import com.example.cheerik.util.validation.ValidationException;
+import jakarta.validation.Valid;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MultipartResolver;
 
-import javax.servlet.MultipartConfigElement;
-import javax.validation.Valid;
-import java.io.IOException;
-import java.util.List;
-import java.util.stream.IntStream;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/profile")
 public class ProfileController {
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private PostService postService;
-    @Autowired
-    private CommentService commentService;
-    @Autowired
-    private LikeService likeService;
+    private final UserService userService;
+    private final PostService postService;
+    private final CommentService commentService;
+    private final LikeService likeService;
 
+    public ProfileController(UserService userService,
+                             PostService postService,
+                             CommentService commentService,
+                             LikeService likeService) {
+        this.userService = userService;
+        this.postService = postService;
+        this.commentService = commentService;
+        this.likeService = likeService;
+    }
 
     @GetMapping
     public String getPosts(Model model, @AuthenticationPrincipal UserDetails userDetails,
                            @RequestParam(defaultValue = "1") int page,
                            @RequestParam(defaultValue = "5") int size) {
-        var user = userService.findByLogin(userDetails.getUsername());
-        Pageable pageable = PageRequest.of(page -1,size, Sort.by("id").descending());
-        final Page<PostDto> posts = postService.findAllByUser(pageable, user);
-        final int totalPages = posts.getTotalPages();
-        final List<Integer> pageNumbers = IntStream.rangeClosed(1, totalPages)
-                .boxed()
-                .toList();
-        var userLikes= user.getLikes().stream().map(like -> like.getPost().getId()).toList();
-        var userComments= user.getComments().stream().map(Comment::getId).toList();
-        model.addAttribute("likeDto", new LikeDto());
-        model.addAttribute("userLikes", userLikes);
-        model.addAttribute("userComments", userComments);
-        model.addAttribute("pages", pageNumbers);
-        model.addAttribute("totalPages", totalPages);
+        var user = userService.getByLogin(userDetails.getUsername());
+        int safePage = PageUtils.page(page);
+        int safeSize = PageUtils.size(size);
+        Pageable pageable = PageRequest.of(safePage - 1, safeSize);
+        final Page<PostDto> posts = postService.findAllByUser(pageable, user.getId());
+
+        model.addAttribute("userLikes", likeService.findLikedPostIds(user.getId()));
+        model.addAttribute("userComments", commentService.findCommentedIds(user.getId()));
+        model.addAttribute("pages", PageUtils.pageNumbers(posts.getTotalPages()));
+        model.addAttribute("totalPages", posts.getTotalPages());
         model.addAttribute("userDto", new UserDto(user));
+        model.addAttribute("subscriptionsCount", userService.countSubscriptions(user.getId()));
+        model.addAttribute("subscribersCount", userService.countSubscribers(user.getId()));
         model.addAttribute("commentDto", new CommentDto());
         model.addAttribute("posts", posts);
         return "profile";
     }
+
     @GetMapping("/create-post")
-    public String createPost(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+    public String createPost(Model model) {
         model.addAttribute("postDto", new PostDto());
         return "create-post";
     }
+
     @PostMapping("/create-post")
     public String createPost(@AuthenticationPrincipal UserDetails userDetails,
-                             @ModelAttribute @Valid PostDto postDto,
+                             @ModelAttribute("postDto") @Valid PostDto postDto,
                              BindingResult bindingResult, Model model) {
         if (bindingResult.hasErrors()) {
-            model.addAttribute("errors", bindingResult.getAllErrors());
+            model.addAttribute("errors", errors(bindingResult));
             return "create-post";
         }
-        var user = userService.findByLogin(userDetails.getUsername());
-        postDto.setUser(new UserDto(user));
-        postService.createPost(postDto);
-
+        var user = userService.getByLogin(userDetails.getUsername());
+        postService.createPost(user.getId(), postDto.getText());
         return "redirect:/profile";
     }
+
     @GetMapping("/edit-post/{id}")
-    public String editPost(@PathVariable() Long id,
+    public String editPost(@PathVariable Long id,
                            Model model,
                            @AuthenticationPrincipal UserDetails userDetails) {
-        var authUser = userService.findByLogin(userDetails.getUsername());
-        if(!authUser.getPosts().contains(postService.findPost(id))){
-            throw new AccessDeniedException("Вы не являетесь автором поста");
-        }
+        var authUser = userService.getByLogin(userDetails.getUsername());
+        var postDto = postService.getOwnedPostDto(id, authUser.getId());
         model.addAttribute("postId", id);
-        model.addAttribute("postDto", new PostDto(postService.findPost(id)));
-
+        model.addAttribute("postDto", postDto);
         return "edit-post";
     }
 
-    @PostMapping("edit-post/{id}")
-    public String editPost(@PathVariable() Long id,
-                           @ModelAttribute @Valid PostDto postDto,
+    @PostMapping("/edit-post/{id}")
+    public String editPost(@PathVariable Long id,
+                           @AuthenticationPrincipal UserDetails userDetails,
+                           @ModelAttribute("postDto") @Valid PostDto postDto,
                            BindingResult bindingResult,
                            Model model) {
+        var authUser = userService.getByLogin(userDetails.getUsername());
+        postService.getOwnedPost(id, authUser.getId());
         if (bindingResult.hasErrors()) {
-            model.addAttribute("errors", bindingResult.getAllErrors());
+            model.addAttribute("postId", id);
+            model.addAttribute("errors", errors(bindingResult));
             return "edit-post";
         }
-
-        postService.updatePost(postDto);
-
+        postService.updatePost(id, authUser.getId(), postDto.getText());
         return "redirect:/profile";
     }
+
     @PostMapping("/delete-post/{id}")
-    public String deletePost(@PathVariable Long id) {
-        postService.deletePost(id);
+    public String deletePost(@PathVariable Long id,
+                             @AuthenticationPrincipal UserDetails userDetails) {
+        var authUser = userService.getByLogin(userDetails.getUsername());
+        postService.deletePost(id, authUser.getId());
         return "redirect:/profile";
     }
+
     @GetMapping("/edit-profile")
     public String getProfile(Model model, @AuthenticationPrincipal UserDetails userDetails) {
-        var user = userService.findByLogin(userDetails.getUsername());
+        var user = userService.getByLogin(userDetails.getUsername());
         model.addAttribute("userDto", new UserDto(user));
-
         return "edit-profile";
     }
 
     @PostMapping("/edit-profile")
-    public String editProfile(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) String password,
-            @RequestParam("file") MultipartFile file) throws IOException {
-        var user = userService.findByLogin(userDetails.getUsername());
-        userService.updateUser(user, password, file);
+    public String editProfile(@AuthenticationPrincipal UserDetails userDetails,
+                              @RequestParam(required = false) String password,
+                              @RequestParam(value = "file", required = false) MultipartFile file,
+                              Model model) {
+        var user = userService.getByLogin(userDetails.getUsername());
+        try {
+            userService.updateProfile(user.getId(), password, file);
+        } catch (ValidationException e) {
+            model.addAttribute("userDto", new UserDto(user));
+            model.addAttribute("errors", e.getMessage());
+            return "edit-profile";
+        }
         return "redirect:/profile";
     }
 
-    @GetMapping("subscribers")
+    @GetMapping("/subscribers")
     public String getSubscribersList(@AuthenticationPrincipal UserDetails userDetails,
-                                  Model model,
-                                  @RequestParam(defaultValue = "1") int page,
-                                  @RequestParam(defaultValue = "5") int size){
+                                     Model model,
+                                     @RequestParam(defaultValue = "1") int page,
+                                     @RequestParam(defaultValue = "5") int size) {
+        var user = userService.getByLogin(userDetails.getUsername());
+        int safePage = PageUtils.page(page);
+        int safeSize = PageUtils.size(size);
+        final Page<UserDto> users = userService.findSubscribers(safePage, safeSize, user.getId());
 
-        var user = userService.findByLogin(userDetails.getUsername());
-        Pageable pageable = PageRequest.of(page-1,size,Sort.by("id").descending());
-
-        final Page<UserDto> users = userService.findSubscribers(page, size, user.getId());
-        final int totalPages = users.getTotalPages();
-        final List<Integer> pageNumbers = IntStream.rangeClosed(1, totalPages)
-                .boxed()
-                .toList();
-
-        var userSubscriptions= user.getSubscriptions().stream().map(User::getId).toList();
-
-        model.addAttribute("pages", pageNumbers);
-        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pages", PageUtils.pageNumbers(users.getTotalPages()));
+        model.addAttribute("totalPages", users.getTotalPages());
         model.addAttribute("users", users);
-        model.addAttribute("userSubscriptions", userSubscriptions);
-
+        model.addAttribute("userSubscriptions", userService.getSubscriptionIds(user.getId()));
         return "subscribers";
     }
 
-    @GetMapping("subscriptions")
+    @GetMapping("/subscriptions")
     public String getSubscriptionsList(@AuthenticationPrincipal UserDetails userDetails,
-                                  Model model,
-                                  @RequestParam(defaultValue = "1") int page,
-                                  @RequestParam(defaultValue = "5") int size){
+                                       Model model,
+                                       @RequestParam(defaultValue = "1") int page,
+                                       @RequestParam(defaultValue = "5") int size) {
+        var user = userService.getByLogin(userDetails.getUsername());
+        int safePage = PageUtils.page(page);
+        int safeSize = PageUtils.size(size);
+        final Page<UserDto> users = userService.findSubscriptions(safePage, safeSize, user.getId());
 
-        var user = userService.findByLogin(userDetails.getUsername());
-        Pageable pageable = PageRequest.of(page-1,size,Sort.by("id").descending());
-
-        final Page<UserDto> users = userService.findSubscriptions(page, size, user.getId());
-
-        final int totalPages = users.getTotalPages();
-        final List<Integer> pageNumbers = IntStream.rangeClosed(1, totalPages)
-                .boxed()
-                .toList();
-
-        model.addAttribute("pages", pageNumbers);
-        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pages", PageUtils.pageNumbers(users.getTotalPages()));
+        model.addAttribute("totalPages", users.getTotalPages());
         model.addAttribute("users", users);
-
         return "subscriptions";
     }
 
-    @Bean
-    public MultipartConfigElement multipartConfigElement() {
-        return new MultipartConfigElement("");
-    }
-
-    @Bean
-    public MultipartResolver multipartResolver() {
-        org.springframework.web.multipart.commons.CommonsMultipartResolver multipartResolver = new org.springframework.web.multipart.commons.CommonsMultipartResolver();
-        multipartResolver.setMaxUploadSize(2097152);
-        return multipartResolver;
+    private static String errors(BindingResult bindingResult) {
+        return bindingResult.getAllErrors().stream()
+                .map(DefaultMessageSourceResolvable::getDefaultMessage)
+                .collect(Collectors.joining("\n"));
     }
 }

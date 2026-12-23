@@ -1,28 +1,45 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
 <body>
-<div class="container container-padding" layout:fragment="content">
-    <div th:if="${errors}" th:text="${errors}" class="margin-bottom alert alert-danger"></div>
-    <form action="#" th:action="@{/signup}" th:object="${userDto}" method="post">
-        <div class="mb-3">
-            <input type="text" class="form-control" th:field="${userDto.login}"
-                   placeholder="Логин" required="true" autofocus="true" maxlength="64"/>
+<div layout:fragment="content">
+    <div class="auth-wrap">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img class="brand-logo brand-logo-xl" src="/img/logo.svg" alt="Чирик">
+                <h1>Создать аккаунт</h1>
+                <p>Присоединяйтесь к Чирику — здесь чирикают обо всём</p>
+            </div>
+            <div th:if="${errors}" class="alert alert-danger" style="white-space: pre-line" th:text="${errors}"></div>
+            <form th:action="@{/signup}" th:object="${userDto}" method="post">
+                <div class="field">
+                    <label class="label" for="login">Логин</label>
+                    <input type="text" class="input" id="login" th:field="*{login}"
+                           placeholder="Например, chirik_lover" required="true" autofocus="true"
+                           minlength="3" maxlength="64" autocomplete="username"/>
+                    <span class="hint">3–64 символа: буквы, цифры, точка, дефис или подчёркивание</span>
+                </div>
+                <div class="field">
+                    <label class="label" for="password">Пароль</label>
+                    <input type="password" class="input" id="password" th:field="*{password}"
+                           placeholder="Минимум 6 символов" required="true" minlength="6" maxlength="64"
+                           autocomplete="new-password"/>
+                </div>
+                <div class="field">
+                    <label class="label" for="passwordConfirm">Подтверждение пароля</label>
+                    <input type="password" class="input" id="passwordConfirm" th:field="*{passwordConfirm}"
+                           placeholder="Ещё раз пароль" required="true" minlength="6" maxlength="64"
+                           autocomplete="new-password"/>
+                </div>
+                <button type="submit" class="btn-accent btn-block">Зарегистрироваться</button>
+            </form>
+            <div class="auth-footer">
+                Уже есть аккаунт? <a th:href="@{/login}">Войти</a>
+            </div>
         </div>
-        <div class="mb-3">
-            <input type="password" class="form-control" th:field="${userDto.password}"
-                   placeholder="Пароль" required="true" minlength="6" maxlength="64"/>
-        </div>
-        <div class="mb-3">
-            <input type="password" class="form-control" th:field="${userDto.passwordConfirm}"
-                   placeholder="Пароль (подтверждение)" required="true" minlength="6" maxlength="64"/>
-        </div>
-        <div class="mb-3">
-            <button type="submit" class="btn btn-success button-fixed">Создать</button>
-            <a class="btn btn-primary button-fixed" href="/login">Назад</a>
-        </div>
-    </form>
+    </div>
 </div>
 </body>
 </html>

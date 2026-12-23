@@ -1,47 +1,59 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
 <body>
-<div class="container" layout:fragment="content">
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-            <tr>
-                <th scope="col">#</th>
-                <th scope="col">ID</th>
-                <th scope="col">Логин</th>
-                <th scope="col"></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="user, iterator: ${users}">
-                <th scope="row" th:text="${iterator.index} + 1"></th>
-                <td th:text="${user.id}"></td>
-                <td style="width: 60%">
-                    <div>
-                        <a th:text="${user.login}" th:href="@{/user/{login}(login=${user.login})}"></a>
+<div layout:fragment="content">
+    <div class="page-medium">
+        <div class="page-header">
+            <div>
+                <h1>Подписки</h1>
+                <p class="subtitle">Каналы, за обновлениями которых вы следите</p>
+            </div>
+            <a class="btn-soft btn-sm" th:href="@{/profile}">
+                <i class="fa-solid fa-arrow-left"></i> В профиль
+            </a>
+        </div>
+
+        <div th:if="${users.totalElements == 0}" class="card empty-state">
+            <i class="fa-solid fa-compass"></i>
+            <h3>Вы пока ни на кого не подписаны</h3>
+            <p>Найдите авторов в разделе «Люди» — их посты появятся в вашей ленте.</p>
+            <a class="btn-accent" th:href="@{/users}">
+                <i class="fa-solid fa-user-group"></i> Найти людей
+            </a>
+        </div>
+
+        <div class="people-list" th:if="${users.totalElements > 0}">
+            <div class="person-card" th:each="user : ${users}">
+                <a class="person-main" th:href="@{/user/{login}(login=${user.login})}">
+                    <div th:replace="~{fragments :: avatar(${user.filename}, 'avatar-md')}"></div>
+                    <div class="person-text">
+                        <div class="person-name" th:text="${user.login}"></div>
+                        <div class="person-sub">Вы подписаны</div>
                     </div>
-                </td>
-                <td style="width: 10%">
-                    <div  class="btn-group" role="group" aria-label="Basic example">
-                        <a class="btn btn-danger button-fixed"
-                           th:href="@{/users/unsubscribe/{login}(login=${user.login})}">
-                            Отписаться
-                        </a>
-                    </div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-    <div th:if="${totalPages > 0}" class="pagination">
-        <span style="float: left; padding: 5px 5px;">Страницы:</span>
-        <a th:each="page : ${pages}"
-           th:href="@{/profile/subscriptions(page=${page}, size=${users.size})}"
-           th:text="${page}"
-           th:class="${page == users.number + 1} ? active">
-        </a>
+                </a>
+                <div class="person-actions">
+                    <a class="btn-soft btn-sm" th:href="@{/chat/{login}(login=${user.login})}">
+                        <i class="fa-solid fa-paper-plane"></i> Написать
+                    </a>
+                    <form th:action="@{/users/unsubscribe/{login}(login=${user.login})}" method="post">
+                        <button type="submit" class="btn-danger-soft btn-sm">
+                            <i class="fa-solid fa-user-minus"></i> Отписаться
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${totalPages > 0}" class="pagination">
+            <span class="pagination-label">Страницы:</span>
+            <a th:each="page : ${pages}" class="page-link"
+               th:href="@{/profile/subscriptions(page=${page}, size=${users.size})}"
+               th:text="${page}"
+               th:classappend="${page == users.number + 1} ? 'active' : ''"></a>
+        </div>
     </div>
 </div>
 </body>

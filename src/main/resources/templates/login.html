@@ -1,30 +1,51 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ru"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{default}">
 <body>
-<div class="container" layout:fragment="content">
-    <div th:if="${param.error}" class="alert alert-danger margin-bottom">
-        Пользователь не найден или пароль указан не верно
-    </div>
-    <div th:if="${param.logout}" class="alert alert-success margin-bottom">
-        Выход успешно произведен
-    </div>
-    <div th:if="${param.created}" class="alert alert-success margin-bottom">
-        Пользователь '<span th:text="${param.created}"></span>' успешно создан
-    </div>
-    <form th:action="@{/login}" method="post" class="container-padding">
-        <div class="mb-3">
-            <input type="text" name="username" id="username" class="form-control"
-                   placeholder="Логин" required="true" autofocus="true"/>
+<div layout:fragment="content">
+    <div class="auth-wrap">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img class="brand-logo brand-logo-xl" src="/img/logo.svg" alt="Чирик">
+                <h1>Чирик</h1>
+                <p>Что происходит? Чирикните первым!</p>
+            </div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            <div th:if="${param.error}" class="alert alert-danger">
+                Пользователь не найден или пароль указан неверно
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success">
+                Выход успешно произведён
+            </div>
+            <div th:if="${param.created}" class="alert alert-success">
+                Пользователь '<span th:text="${param.created}"></span>' успешно создан. Теперь войдите.
+            </div>
+            <form th:action="@{/login}" method="post">
+                <div class="field">
+                    <label class="label" for="username">Логин</label>
+                    <input type="text" name="username" id="username" class="input"
+                           placeholder="Ваш логин" required="true" autofocus="true" maxlength="64"
+                           autocomplete="username"/>
+                </div>
+                <div class="field">
+                    <label class="label" for="password">Пароль</label>
+                    <input type="password" name="password" id="password" class="input"
+                           placeholder="Ваш пароль" required="true" maxlength="64"
+                           autocomplete="current-password"/>
+                </div>
+                <label class="checkbox-row" for="remember-me">
+                    <input type="checkbox" name="remember-me" id="remember-me"/>
+                    <span>Запомнить меня</span>
+                </label>
+                <button type="submit" class="btn-accent btn-block">Войти</button>
+            </form>
+            <div class="auth-footer">
+                Впервые в Чирике? <a th:href="@{/signup}">Зарегистрироваться</a>
+            </div>
         </div>
-        <div class="mb-3">
-            <input type="password" name="password" id="password" class="form-control"
-                   placeholder="Пароль" required="true"/>
-        </div>
-        <button type="submit" class="btn btn-success button-fixed">Войти</button>
-        <a class="btn btn-primary button-fixed" href="/signup">Регистрация</a>
-    </form>
+    </div>
 </div>
 </body>
 </html>
